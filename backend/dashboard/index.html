@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스마트 교차로 모니터링</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0f1923;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+
+  /* 헤더 */
+  header {
+    background: #1a2733;
+    padding: 14px 32px;
+    border-bottom: 2px solid #2a3f52;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 { font-size: 20px; color: #4fc3f7; letter-spacing: 1px; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  #camera_select {
+    background: #0f1923;
+    color: #e0e0e0;
+    border: 1px solid #2a3f52;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+    min-width: 180px;
+  }
+  #camera_select:focus { border-color: #4fc3f7; }
+  #update_time { font-size: 12px; color: #607d8b; }
+  #status {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 10px;
+    background: #1b5e20;
+    color: #a5d6a7;
+  }
+  #status.error { background: #b71c1c; color: #ef9a9a; }
+
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+  /* ── 상단: 핵심 지표 카드 4개 ─────────────────────────────────────── */
+  .top-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: #1a2733;
+    border-radius: 10px;
+    padding: 18px 20px;
+    border: 1px solid #2a3f52;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+  }
+  .card .label { font-size: 12px; color: #78909c; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .card .value { font-size: 36px; font-weight: 700; line-height: 1; }
+  .card .sub { font-size: 11px; color: #607d8b; margin-top: 6px; }
+
+  .c-congestion::before { background: #81c784; }
+  .c-congestion .value { color: #81c784; }
+  .c-congestion.lv2::before { background: #4fc3f7; }
+  .c-congestion.lv2 .value { color: #4fc3f7; }
+  .c-congestion.lv3::before { background: #ffb74d; }
+  .c-congestion.lv3 .value { color: #ffb74d; }
+  .c-congestion.lv4::before { background: #ef5350; }
+  .c-congestion.lv4 .value { color: #ef5350; }
+
+  .c-people::before { background: #4fc3f7; }
+  .c-people .value { color: #4fc3f7; }
+
+  .c-in::before { background: #66bb6a; }
+  .c-in .value { color: #66bb6a; }
+
+  .c-out::before { background: #ef5350; }
+  .c-out .value { color: #ef5350; }
+
+  .c-vehicle::before { background: #ffb74d; }
+  .c-vehicle .value { color: #ffb74d; }
+
+  /* ── 누적 합계 바 ────────────────────────────────────────────────── */
+  .daily-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .daily-item {
+    background: #1a2733;
+    border-radius: 10px;
+    padding: 14px 18px;
+    border: 1px solid #2a3f52;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .daily-item .d-label { font-size: 12px; color: #78909c; }
+  .daily-item .d-value { font-size: 22px; font-weight: 700; color: #b0bec5; }
+
+  /* ── 차트 영역 ───────────────────────────────────────────────────── */
+  .charts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .chart-box {
+    background: #1a2733;
+    border-radius: 10px;
+    padding: 18px;
+    border: 1px solid #2a3f52;
+  }
+  .chart-box h3 {
+    font-size: 13px;
+    color: #90a4ae;
+    margin-bottom: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .chart-box canvas { width: 100% !important; height: 240px !important; }
+
+  /* ── 시스템 상태 ─────────────────────────────────────────────────── */
+  .system-section {
+    background: #1a2733;
+    border-radius: 10px;
+    padding: 18px;
+    border: 1px solid #2a3f52;
+  }
+  .system-section h3 {
+    font-size: 13px;
+    color: #90a4ae;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+  .sys-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .sys-item {
+    padding: 10px 14px;
+    background: rgba(79, 195, 247, 0.06);
+    border-left: 3px solid #4fc3f7;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+  .sys-item .s-label { color: #78909c; }
+  .sys-item .s-value { color: #e0e0e0; font-weight: 600; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>SMART INTERSECTION MONITOR</h1>
+  <div class="header-right">
+    <select id="camera_select" title="카메라 선택">
+      <option value="">카메라 검색 중...</option>
+    </select>
+    <span id="update_time">-</span>
+    <span id="status">연결 중...</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 핵심 지표 5개 -->
+  <div class="top-cards" style="grid-template-columns: repeat(5, 1fr);">
+    <div class="card c-congestion" id="congestion_card">
+      <div class="label">혼잡도</div>
+      <div class="value" id="congestion">-</div>
+      <div class="sub" id="congestion_sub">판정 대기</div>
+    </div>
+    <div class="card c-people">
+      <div class="label">현재 보행자</div>
+      <div class="value" id="people_current">-</div>
+      <div class="sub">실시간 프레임 기준</div>
+    </div>
+    <div class="card c-in">
+      <div class="label">보행자 IN (5분)</div>
+      <div class="value" id="people_in">-</div>
+      <div class="sub">교차로에서 나오는 방향</div>
+    </div>
+    <div class="card c-out">
+      <div class="label">보행자 OUT (5분)</div>
+      <div class="value" id="people_out">-</div>
+      <div class="sub">교차로로 진입하는 방향</div>
+    </div>
+    <div class="card c-vehicle">
+      <div class="label">차량 통과 (5분)</div>
+      <div class="value" id="vehicle_pass">-</div>
+      <div class="sub">선 교차 기준</div>
+    </div>
+  </div>
+
+  <!-- 오늘 누적 합계 -->
+  <div class="daily-bar">
+    <div class="daily-item">
+      <span class="d-label">오늘 보행자 IN</span>
+      <span class="d-value" id="daily_in">-</span>
+    </div>
+    <div class="daily-item">
+      <span class="d-label">오늘 보행자 OUT</span>
+      <span class="d-value" id="daily_out">-</span>
+    </div>
+    <div class="daily-item">
+      <span class="d-label">오늘 차량 통과</span>
+      <span class="d-value" id="daily_vehicle">-</span>
+    </div>
+    <div class="daily-item">
+      <span class="d-label">현재 차량</span>
+      <span class="d-value" id="vehicle_current">-</span>
+    </div>
+  </div>
+
+  <!-- 실시간 차트 (최근 1시간) -->
+  <div class="charts">
+    <div class="chart-box">
+      <h3>보행자 IN / OUT (최근 1시간)</h3>
+      <canvas id="chart_inout"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>차량 통과 (최근 1시간)</h3>
+      <canvas id="chart_vehicle"></canvas>
+    </div>
+  </div>
+
+  <!-- 일간 추이 차트 (자정~현재) -->
+  <div class="charts">
+    <div class="chart-box">
+      <h3>오늘 보행자 유동량 (시간대별)</h3>
+      <canvas id="chart_daily_people"></canvas>
+    </div>
+    <div class="chart-box">
+      <h3>오늘 차량 통과량 (시간대별)</h3>
+      <canvas id="chart_daily_vehicle"></canvas>
+    </div>
+  </div>
+
+  <!-- 시스템 상태 -->
+  <div class="system-section">
+    <h3>시스템 상태</h3>
+    <div class="sys-grid">
+      <div class="sys-item">
+        <div class="s-label">처리 FPS</div>
+        <div class="s-value" id="sys_fps">-</div>
+      </div>
+      <div class="sys-item">
+        <div class="s-label">Prometheus 상태</div>
+        <div class="s-value" id="sys_prom">-</div>
+      </div>
+      <div class="sys-item">
+        <div class="s-label">마지막 scrape</div>
+        <div class="s-value" id="sys_scrape">-</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const PROM = "http://localhost:9090";
+let CAMERA = "";  // 카메라 자동 발견 후 셀렉터에서 결정 (URL #해시로 강제 가능)
+const CONGESTION = {1:{label:"원활",color:"#81c784"}, 2:{label:"보통",color:"#4fc3f7"}, 3:{label:"혼잡",color:"#ffb74d"}, 4:{label:"매우혼잡",color:"#ef5350"}};
+
+Chart.defaults.color = "#78909c";
+Chart.defaults.borderColor = "#1e3040";
+
+let chartInout, chartVehicle, chartDailyPeople, chartDailyVehicle;
+
+function createChart(id, datasets, yLabel) {
+  return new Chart(document.getElementById(id).getContext("2d"), {
+    type: "line",
+    data: { datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { labels: { boxWidth: 10, font: { size: 11 } } },
+        tooltip: { backgroundColor: "#1a2733", titleColor: "#4fc3f7", bodyColor: "#e0e0e0", borderColor: "#2a3f52", borderWidth: 1 },
+      },
+      scales: {
+        x: {
+          type: "time",
+          time: { tooltipFormat: "HH:mm:ss", displayFormats: { minute: "HH:mm" } },
+          ticks: { maxTicksLimit: 10, font: { size: 10 } },
+          grid: { color: "#1e3040" },
+        },
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: yLabel, font: { size: 10 } },
+          ticks: { font: { size: 10 } },
+          grid: { color: "#1e3040" },
+        },
+      },
+    },
+  });
+}
+
+function initCharts() {
+  chartInout = createChart("chart_inout", [
+    { label: "IN", borderColor: "#66bb6a", backgroundColor: "rgba(102,187,106,0.08)", fill: true, data: [], tension: 0.3, pointRadius: 2, borderWidth: 2 },
+    { label: "OUT", borderColor: "#ef5350", backgroundColor: "rgba(239,83,80,0.08)", fill: true, data: [], tension: 0.3, pointRadius: 2, borderWidth: 2 },
+  ], "명 / 5분");
+
+  chartVehicle = createChart("chart_vehicle", [
+    { label: "차량 통과", borderColor: "#ffb74d", backgroundColor: "rgba(255,183,77,0.1)", fill: true, data: [], tension: 0.3, pointRadius: 2, borderWidth: 2 },
+  ], "대 / 5분");
+
+  chartDailyPeople = createChart("chart_daily_people", [
+    { label: "IN", borderColor: "#66bb6a", backgroundColor: "rgba(102,187,106,0.15)", fill: true, data: [], tension: 0.3, pointRadius: 2, borderWidth: 2 },
+    { label: "OUT", borderColor: "#ef5350", backgroundColor: "rgba(239,83,80,0.15)", fill: true, data: [], tension: 0.3, pointRadius: 2, borderWidth: 2 },
+  ], "명 / 10분");
+
+  chartDailyVehicle = createChart("chart_daily_vehicle", [
+    { label: "차량 통과", borderColor: "#ffb74d", backgroundColor: "rgba(255,183,77,0.15)", fill: true, data: [], tension: 0.3, pointRadius: 2, borderWidth: 2 },
+  ], "대 / 10분");
+}
+
+// ── 카메라 자동 발견 ───────────────────────────────────────────────
+async function discoverCameras() {
+  const sel = document.getElementById("camera_select");
+  try {
+    // Prometheus label-values API: crosswalk_people_current 시리즈에 등장한 camera_id 라벨값
+    const url = `${PROM}/api/v1/label/camera_id/values?match[]=crosswalk_people_current`;
+    const res = await fetch(url);
+    const json = await res.json();
+    const ids = (json.status === "success" ? json.data : []) || [];
+    if (!ids.length) {
+      sel.innerHTML = '<option value="">발견된 카메라 없음</option>';
+      return;
+    }
+    ids.sort();
+
+    sel.innerHTML = "";
+    for (const id of ids) {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = id;
+      sel.appendChild(opt);
+    }
+
+    // 우선순위: URL #해시 → localStorage → 첫 원소
+    const fromHash = window.location.hash.replace(/^#/, "");
+    const fromStore = localStorage.getItem("camera_id") || "";
+    const initial = (ids.includes(fromHash) && fromHash) ||
+                    (ids.includes(fromStore) && fromStore) ||
+                    ids[0];
+    sel.value = initial;
+    CAMERA = initial;
+  } catch (e) {
+    console.error("discoverCameras failed:", e);
+    sel.innerHTML = '<option value="">Prometheus 연결 실패</option>';
+  }
+
+  sel.addEventListener("change", () => {
+    CAMERA = sel.value;
+    localStorage.setItem("camera_id", CAMERA);
+    refresh();
+  });
+}
+
+// ── Prometheus 쿼리 헬퍼 ────────────────────────────────────────────
+async function promQuery(query) {
+  const res = await fetch(`${PROM}/api/v1/query?query=${encodeURIComponent(query)}`);
+  if (!res.ok) throw new Error(res.status);
+  const json = await res.json();
+  if (json.status !== "success") throw new Error(json.error);
+  return json.data.result;
+}
+
+async function promRangeQuery(query, startSec, endSec, stepSec) {
+  const url = `${PROM}/api/v1/query_range?query=${encodeURIComponent(query)}&start=${startSec}&end=${endSec}&step=${stepSec}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(res.status);
+  const json = await res.json();
+  if (json.status !== "success") throw new Error(json.error);
+  return json.data.result;
+}
+
+function promVal(result, fallback = 0) {
+  if (!result || !result.length) return fallback;
+  return parseFloat(result[0].value[1]) || fallback;
+}
+
+// ── 현재 상태 (instant query) ─────────────────────────────────────
+async function updateCurrent() {
+  const [congRes, peopleRes, inRes, outRes, vehCurRes, vehPassRes] = await Promise.all([
+    promQuery(`crosswalk_congestion_level{camera_id="${CAMERA}"}`),
+    promQuery(`crosswalk_people_current{camera_id="${CAMERA}"}`),
+    promQuery(`increase(crosswalk_people_in_total{camera_id="${CAMERA}"}[5m])`),
+    promQuery(`increase(crosswalk_people_out_total{camera_id="${CAMERA}"}[5m])`),
+    promQuery(`crosswalk_vehicle_current{camera_id="${CAMERA}"}`),
+    promQuery(`increase(crosswalk_vehicle_pass_total{camera_id="${CAMERA}"}[5m])`),
+  ]);
+
+  const lv = Math.round(promVal(congRes, 1));
+  const c = CONGESTION[lv] || CONGESTION[1];
+  document.getElementById("congestion").textContent = `Lv.${lv}`;
+  document.getElementById("congestion_sub").textContent = c.label;
+  document.getElementById("congestion_card").className = `card c-congestion lv${lv}`;
+
+  document.getElementById("people_current").textContent = Math.round(promVal(peopleRes));
+  document.getElementById("people_in").textContent = Math.round(promVal(inRes));
+  document.getElementById("people_out").textContent = Math.round(promVal(outRes));
+  document.getElementById("vehicle_current").textContent = Math.round(promVal(vehCurRes));
+  document.getElementById("vehicle_pass").textContent = Math.round(promVal(vehPassRes));
+}
+
+// ── 오늘 누적 (자정 기준, 데이터 부족 시 Counter 현재값 fallback) ──
+async function updateDaily() {
+  const now = new Date();
+  const secSinceMidnight = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const dur = Math.max(secSinceMidnight, 60) + "s";
+
+  const [inInc, outInc, vehInc, inAbs, outAbs, vehAbs] = await Promise.all([
+    promQuery(`increase(crosswalk_people_in_total{camera_id="${CAMERA}"}[${dur}])`),
+    promQuery(`increase(crosswalk_people_out_total{camera_id="${CAMERA}"}[${dur}])`),
+    promQuery(`increase(crosswalk_vehicle_pass_total{camera_id="${CAMERA}"}[${dur}])`),
+    promQuery(`crosswalk_people_in_total{camera_id="${CAMERA}"}`),
+    promQuery(`crosswalk_people_out_total{camera_id="${CAMERA}"}`),
+    promQuery(`crosswalk_vehicle_pass_total{camera_id="${CAMERA}"}`),
+  ]);
+
+  // increase()가 결과를 반환하면 자정 기준 사용, 아니면 Counter 절대값 fallback
+  const dailyIn  = promVal(inInc)  || promVal(inAbs);
+  const dailyOut = promVal(outInc) || promVal(outAbs);
+  const dailyVeh = promVal(vehInc) || promVal(vehAbs);
+
+  document.getElementById("daily_in").textContent = Math.round(dailyIn).toLocaleString();
+  document.getElementById("daily_out").textContent = Math.round(dailyOut).toLocaleString();
+  document.getElementById("daily_vehicle").textContent = Math.round(dailyVeh).toLocaleString();
+}
+
+// ── 차트 (range query) ──────────────────────────────────────────
+async function updateCharts() {
+  const now = Math.floor(Date.now() / 1000);
+  const oneHourAgo = now - 3600;
+  const step = 60; // 1분 간격
+
+  const [inSeries, outSeries, vehSeries] = await Promise.all([
+    promRangeQuery(`increase(crosswalk_people_in_total{camera_id="${CAMERA}"}[5m])`, oneHourAgo, now, step),
+    promRangeQuery(`increase(crosswalk_people_out_total{camera_id="${CAMERA}"}[5m])`, oneHourAgo, now, step),
+    promRangeQuery(`increase(crosswalk_vehicle_pass_total{camera_id="${CAMERA}"}[5m])`, oneHourAgo, now, step),
+  ]);
+
+  if (inSeries.length) {
+    chartInout.data.datasets[0].data = inSeries[0].values.map(([t, v]) => ({ x: new Date(t * 1000), y: Math.round(parseFloat(v)) }));
+  }
+  if (outSeries.length) {
+    chartInout.data.datasets[1].data = outSeries[0].values.map(([t, v]) => ({ x: new Date(t * 1000), y: Math.round(parseFloat(v)) }));
+  }
+  chartInout.update();
+
+  if (vehSeries.length) {
+    chartVehicle.data.datasets[0].data = vehSeries[0].values.map(([t, v]) => ({ x: new Date(t * 1000), y: Math.round(parseFloat(v)) }));
+  }
+  chartVehicle.update();
+}
+
+// ── 일간 추이 차트 (자정~현재, 10분 간격) ─────────────────────────
+async function updateDailyCharts() {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startSec = Math.floor(midnight.getTime() / 1000);
+  const endSec = Math.floor(now.getTime() / 1000);
+  const step = 600; // 10분 간격
+
+  if (endSec - startSec < 60) return; // 자정 직후 데이터 부족 방지
+
+  const [inSeries, outSeries, vehSeries] = await Promise.all([
+    promRangeQuery(`increase(crosswalk_people_in_total{camera_id="${CAMERA}"}[10m])`, startSec, endSec, step),
+    promRangeQuery(`increase(crosswalk_people_out_total{camera_id="${CAMERA}"}[10m])`, startSec, endSec, step),
+    promRangeQuery(`increase(crosswalk_vehicle_pass_total{camera_id="${CAMERA}"}[10m])`, startSec, endSec, step),
+  ]);
+
+  if (inSeries.length) {
+    chartDailyPeople.data.datasets[0].data = inSeries[0].values.map(([t, v]) => ({ x: new Date(t * 1000), y: Math.round(parseFloat(v)) }));
+  }
+  if (outSeries.length) {
+    chartDailyPeople.data.datasets[1].data = outSeries[0].values.map(([t, v]) => ({ x: new Date(t * 1000), y: Math.round(parseFloat(v)) }));
+  }
+  chartDailyPeople.update();
+
+  if (vehSeries.length) {
+    chartDailyVehicle.data.datasets[0].data = vehSeries[0].values.map(([t, v]) => ({ x: new Date(t * 1000), y: Math.round(parseFloat(v)) }));
+  }
+  chartDailyVehicle.update();
+}
+
+// ── 시스템 상태 ──────────────────────────────────────────────────
+async function updateSystem() {
+  const fpsRes = await promQuery(`crosswalk_fps{camera_id="${CAMERA}"}`);
+  document.getElementById("sys_fps").textContent = promVal(fpsRes).toFixed(1);
+
+  // Prometheus 자체 상태
+  try {
+    const upRes = await promQuery(`up{job="vision-engine"}`);
+    const up = promVal(upRes);
+    document.getElementById("sys_prom").textContent = up === 1 ? "정상" : "연결 끊김";
+    document.getElementById("sys_prom").style.color = up === 1 ? "#81c784" : "#ef5350";
+  } catch {
+    document.getElementById("sys_prom").textContent = "확인 불가";
+  }
+
+  // 마지막 scrape 시간
+  try {
+    const scrapeRes = await promQuery(`scrape_duration_seconds{job="vision-engine"}`);
+    if (scrapeRes.length) {
+      const ts = scrapeRes[0].value[0];
+      document.getElementById("sys_scrape").textContent = new Date(ts * 1000).toLocaleTimeString("ko-KR");
+    }
+  } catch {
+    document.getElementById("sys_scrape").textContent = "-";
+  }
+}
+
+// ── 메인 루프 ─────────────────────────────────────────────────────
+async function refresh() {
+  if (!CAMERA) return;  // 카메라 미발견 상태에서는 쿼리 스킵
+  try {
+    await Promise.all([updateCurrent(), updateDaily(), updateCharts(), updateDailyCharts(), updateSystem()]);
+    document.getElementById("status").textContent = "LIVE";
+    document.getElementById("status").className = "";
+    document.getElementById("update_time").textContent = new Date().toLocaleTimeString("ko-KR");
+  } catch (e) {
+    console.error("refresh error:", e);
+    document.getElementById("status").textContent = "연결 끊김";
+    document.getElementById("status").className = "error";
+  }
+}
+
+initCharts();
+(async () => {
+  await discoverCameras();
+  await refresh();
+  setInterval(refresh, 5000);
+})();
+</script>
+</body>
+</html>

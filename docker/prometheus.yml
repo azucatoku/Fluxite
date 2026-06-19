@@ -1,0 +1,15 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # 호스트(Windows)에서 돌리는 비전 엔진. Docker container 안에서 호스트로 나가려면
+  # host.docker.internal 사용 (Docker Desktop이 기본 매핑). camera_id 는 라벨로
+  # 시리즈에 이미 박혀 있으므로 instance 라벨은 제거.
+  - job_name: "vision-engine"
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

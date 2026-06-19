@@ -1,0 +1,251 @@
+{
+  "metrics_port": 9100,
+  "sites": [
+    {
+      "site_id": "site_tokyo",
+      "site_name": "도쿄 신주쿠 교차로",
+      "location": {
+        "latitude": 35.6917,
+        "longitude": 139.6996,
+        "label": "Shinjuku Ogado, Tokyo",
+        "timezone": "Asia/Tokyo"
+      }
+    },
+    {
+      "site_id": "site_hiroshima",
+      "site_name": "히로시마 혼도리 교차로",
+      "location": {
+        "latitude": 34.3927,
+        "longitude": 132.4575,
+        "label": "Hondori, Hiroshima",
+        "timezone": "Asia/Tokyo"
+      }
+    }
+  ],
+  "cameras": [
+    {
+      "id": "intersection_01",
+      "name": "본 교차로 (시범)",
+      "source": "http://localhost:8001/stream",
+      "site_id": "site_tokyo",
+      "site_name": "도쿄 신주쿠 교차로",
+      "stream_origin": "https://www.youtube.com/watch?v=6dp-bvQ7RWo",
+      "model": {
+        "person_name": "yolo26n_fine-tuned.pt",
+        "person_imgsz": 1920,
+        "vehicle_name": "yolo26n.pt",
+        "vehicle_imgsz": 1280
+      },
+      "person": {
+        "conf": 0.21,
+        "iou": 0.55,
+        "min_box": 10,
+        "aspect_min": 0.15,
+        "aspect_max": 2.5,
+        "lines": [
+          {
+            "label": "in",
+            "points": [
+              [
+                882,
+                366
+              ],
+              [
+                1898,
+                666
+              ]
+            ]
+          },
+          {
+            "label": "out",
+            "points": [
+              [
+                645,
+                604
+              ],
+              [
+                1780,
+                1050
+              ]
+            ]
+          }
+        ],
+        "count_mode": "directional"
+      },
+      "vehicle": {
+        "conf": 0.4,
+        "iou": 0.5,
+        "min_box": 40,
+        "aspect_min": 0.5,
+        "aspect_max": 5.0,
+        "lines": [
+          {
+            "label": "a",
+            "points": [
+              [
+                142,
+                476
+              ],
+              [
+                376,
+                922
+              ]
+            ]
+          },
+          {
+            "label": "b",
+            "points": [
+              [
+                452,
+                936
+              ],
+              [
+                1248,
+                252
+              ]
+            ]
+          },
+          {
+            "label": "c",
+            "points": [
+              [
+                1178,
+                214
+              ],
+              [
+                850,
+                168
+              ]
+            ]
+          },
+          {
+            "label": "d",
+            "points": [
+              [
+                786,
+                166
+              ],
+              [
+                164,
+                450
+              ]
+            ]
+          }
+        ],
+        "count_mode": "triple"
+      }
+    },
+    {
+      "id": "intersection_02",
+      "name": "부 교차로(시범)",
+      "source": "http://localhost:8002/stream",
+      "site_id": "site_hiroshima",
+      "site_name": "히로시마 혼도리 교차로",
+      "stream_origin": "https://www.youtube.com/watch?v=oW2Gb8YoGAg",
+      "model": {
+        "person_name": "yolo26n_fine-tuned.pt",
+        "person_imgsz": 1920,
+        "vehicle_name": "yolo26n.pt",
+        "vehicle_imgsz": 1280
+      },
+      "person": {
+        "conf": 0.21,
+        "iou": 0.55,
+        "min_box": 10,
+        "aspect_min": 0.15,
+        "aspect_max": 2.5,
+        "lines": [
+          {
+            "label": "near",
+            "points": [
+              [
+                208,
+                424
+              ],
+              [
+                1746,
+                736
+              ]
+            ]
+          },
+          {
+            "label": "mid",
+            "points": [
+              [
+                386,
+                318
+              ],
+              [
+                1684,
+                522
+              ]
+            ]
+          },
+          {
+            "label": "far",
+            "points": [
+              [
+                604,
+                244
+              ],
+              [
+                1568,
+                344
+              ]
+            ]
+          }
+        ],
+        "count_mode": "triple"
+      },
+      "vehicle": {
+        "conf": 0.4,
+        "iou": 0.5,
+        "min_box": 40,
+        "aspect_min": 0.5,
+        "aspect_max": 5.0,
+        "lines": [
+          {
+            "label": "a",
+            "points": [
+              [
+                638,
+                268
+              ],
+              [
+                234,
+                518
+              ]
+            ]
+          },
+          {
+            "label": "b",
+            "points": [
+              [
+                1480,
+                284
+              ],
+              [
+                1690,
+                826
+              ]
+            ]
+          },
+          {
+            "label": "c",
+            "points": [
+              [
+                180,
+                570
+              ],
+              [
+                1070,
+                820
+              ]
+            ]
+          }
+        ],
+        "count_mode": "triple"
+      }
+    }
+  ]
+}

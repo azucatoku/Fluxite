@@ -1,0 +1,56 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Smart Intersection Monitoring Platform — Python 3.12 (vision_project env)
+# Install order:
+#   conda create -n vision_project python=3.12 -y
+#   conda activate vision_project
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+#   pip install -r requirements.txt
+#   conda install -c conda-forge prophet -y   # Prophet only (Windows에서 pip 빌드 깨짐 다발)
+#
+# 비-pip 시스템 의존성 (별도 설치):
+#   - Docker Desktop : Prometheus 컨테이너
+#   - deno (JS 런타임): YouTube 소스를 쓰는 엣지에서 yt-dlp 의 JS 챌린지(n-sig) 해결용.
+#                       `winget install DenoLand.Deno` 후 새 셸. RTSP/USB 카메라만 쓰면 불필요.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Vision AI
+ultralytics>=8.3.0
+opencv-python>=4.10
+# yt-dlp 2026.03+ 의 YouTube 추출은 JS 챌린지를 풀기 위해 deno(JS 런타임) + EJS 솔버가
+# 필요. 코드(streamer.py/detector.py)에서 remote_components=["ejs:github"] 로 솔버를
+# 받아 캐시한다. 구버전은 "some formats may be missing" 으로 스트림 해석 실패 위험.
+yt-dlp>=2026.3
+python-dotenv>=1.0
+
+# Pillow 12.x는 torchvision/ultralytics와 _imaging DLL 충돌 (Windows). 11.x 고정.
+Pillow>=11.0,<12.0
+
+# Metrics (Prometheus)
+prometheus-client>=0.20
+
+# ML & Data Processing  (prophet은 conda-forge에서 별도 설치 권장)
+pandas>=2.2
+scipy>=1.13
+# SARIMA(X) 백테스트 비교용 (Phase 2 모델 bakeoff). 미설치 시 SARIMA 어댑터는
+# available=False 로 자동 skip(Prophet+baseline 비교는 동작). 설치: pip install statsmodels
+statsmodels>=0.14
+
+# Backend & Database
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+psycopg2-binary>=2.9
+requests>=2.32
+
+# Migrations & validation (Sprint 4 이후 사용)
+alembic>=1.13
+pydantic>=2.8
+
+# 인증 (Phase 3 — Google 로그인 + 앱 JWT). 둘 다 순수 파이썬·경량.
+pyjwt>=2.9          # 앱 세션 JWT (HS256) 서명/검증
+google-auth>=2.30  # Google id_token 검증 (verify_oauth2_token)
+
+# Tests (Sprint 6)
+pytest>=8.0
+pytest-asyncio>=0.24
+httpx>=0.27

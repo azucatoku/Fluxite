@@ -1,0 +1,24 @@
+{
+  "forecast": {
+    "model": "prophet",
+    "horizon_hours": 6,
+    "training_window_days": 7,
+    "min_points": 50,
+    "changepoint_prior_scale": 0.05,
+    "daily_seasonality": true,
+    "weekly_seasonality": true,
+    "seasonality_min_days_daily": 2.0,
+    "seasonality_min_days_weekly": 14.0,
+    "use_weather": true,
+    "weather_min_days": 3.0
+  },
+  "anomaly": {
+    "model": "seasonal",
+    "z_threshold": 2.0,
+    "window_hours": 1,
+    "mode": "seasonal",
+    "seasonal_min_samples": 20,
+    "seasonal_lookback_days": 28,
+    "seasonal_recency_min": 10
+  }
+}

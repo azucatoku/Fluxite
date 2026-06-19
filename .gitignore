@@ -1,0 +1,46 @@
+# 환경변수 (DB 접속 정보 등 민감 정보)
+.env
+
+# 모델 가중치 (용량 큰 파일 — 필요 시 ultralytics 가 재다운로드)
+*.pt
+/models/
+
+# 카메라별 레거시 설정 (config/cameras.json 만 사용)
+/config.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# YOLO 학습 결과
+runs/
+
+# 검증 출력 영상 / 임시 캡처
+output/
+data/output/
+data/captures/
+
+# 런타임 로그 (supervisor / 엣지 / 런너 / scheduler / API 출력 + crashes)
+logs/
+
+# 구 Prometheus 바이너리 (Sprint 3 부터 Docker 컨테이너로 이전)
+prometheus-*/
+
+# Alembic 백업
+*.bak
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Frontend (Sprint 5 부터)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Claude Code 작업 디렉토리
+.claude/

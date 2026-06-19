@@ -1,0 +1,48 @@
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: traffic_prometheus
+    ports:
+      # ★ 보안: 9090 을 loopback 에만 바인딩 — admin-api(delete_series) 외부 노출 시 데이터
+      # 삭제 위험. 로컬(vite 프록시·API·스크립트)은 127.0.0.1 로 접근하므로 무영향.
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=90d"
+      - "--web.enable-lifecycle"
+      # 관리 API(TSDB delete_series/clean_tombstones) — 잘못 적재된 구간을 표적 삭제할 때.
+      # localhost(:9090) 전용 로컬 운영이라 노출 위험 낮음. 클린 재시작/부분삭제 운영용.
+      - "--web.enable-admin-api"
+      - "--web.cors.origin=.*"
+    restart: unless-stopped
+
+  # PostgreSQL.
+  # 호스트에 이미 native Postgres 가 :5432 LISTEN 중이면 컨테이너 외부 포트는 5433 으로.
+  # 메인 머신(이 프로젝트의 개발 환경)은 native PG 18 이 :5432 점유 중이라 docker PG 는
+  # 사실상 미사용 상태로 둠. native PG 가 없는 머신에서는 .env 의 DB_PORT=5433 으로 변경하고
+  # `docker compose up -d postgres` 로 띄우면 됨.
+  postgres:
+    image: postgres:16-alpine
+    container_name: traffic_postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:-postgres}
+      POSTGRES_DB: ${DB_NAME:-traffic_monitor}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-traffic_monitor}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    profiles: ["with-postgres"]   # 기본 up 에서 제외. --profile with-postgres 로 켤 것
+
+volumes:
+  prometheus_data:
+  postgres_data:

@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ───────────────────────────────────────────────────────────────────────
+   Fluxite — Claude Design "tactical/console" 단일 다크 테마.
+   shadcn CSS 변수 토큰을 디자인 팔레트(다크)로 매핑 → 아직 디자인 클래스로
+   전환 안 한 shadcn ui/* 컴포넌트도 다크를 상속한다. 상세 디자인 시스템
+   (.card/.btn/.metric/.sidebar/.topbar/login 등)은 src/styles/fluxite.css.
+   원본 색: bg #0A0E14 · surface #11161F · elevated #19202C · accent #2FE6A0
+   · text #E6EBF2 · border #232B39 · critical #FF4D5E.  폰트는 fluxite.css.
+   ─────────────────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    --background: 216 33% 6%;          /* #0A0E14 */
+    --foreground: 214 33% 92%;         /* #E6EBF2 */
+
+    --card: 219 29% 9%;                /* #11161F surface */
+    --card-foreground: 214 33% 92%;
+
+    --popover: 218 28% 14%;            /* #19202C elevated */
+    --popover-foreground: 214 33% 92%;
+
+    --primary: 157 79% 54%;            /* #2FE6A0 accent (mint) */
+    --primary-foreground: 159 72% 8%;  /* #06251a */
+
+    --secondary: 218 28% 14%;          /* elevated */
+    --secondary-foreground: 215 15% 60%;
+
+    --muted: 218 28% 14%;
+    --muted-foreground: 216 11% 39%;   /* #59626F */
+
+    --accent: 218 28% 14%;             /* hover surface */
+    --accent-foreground: 214 33% 92%;
+
+    --destructive: 354 100% 65%;       /* #FF4D5E critical */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 218 24% 18%;             /* #232B39 */
+    --input: 218 24% 18%;
+    --ring: 157 79% 54%;               /* accent */
+
+    --radius: 0.3125rem;               /* 5px — 디자인 r-md */
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
